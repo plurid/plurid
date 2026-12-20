@@ -234,6 +234,67 @@ describe('click-to-scroll input ownership', () => {
         clock.restore();
     });
 
+    it('gives a pinch to content that zooms itself, while its plane has the wheel', async () => {
+        const clock = installFrameClock();
+        const rendered = await render();
+        const [one, two] = targets(rendered.container);
+        const localWheel = jest.fn((event: Event) => {
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        for (const content of [one, two]) {
+            content.setAttribute('data-plurid-pinch', '');
+            content.addEventListener('wheel', localWheel);
+        }
+        const pinch = (element: HTMLElement) => wheel(element, { deltaY: -5, ctrlKey: true });
+
+        // no plane has the wheel: the pinch is the space's
+        const hovered = camera(rendered).scale;
+        await pinch(one);
+        expect(localWheel).not.toHaveBeenCalled();
+        expect(camera(rendered).scale).toBeGreaterThan(hovered);
+
+        await press(one);
+        const selected = camera(rendered);
+        const event = await pinch(one);
+        expect(localWheel).toHaveBeenCalledTimes(1);
+        expect(event.defaultPrevented).toBe(true);
+        expect(camera(rendered)).toEqual(selected);
+
+        // a pinch over the plane without the wheel still zooms the space
+        clock.advance(301);
+        await pinch(two);
+        expect(localWheel).toHaveBeenCalledTimes(1);
+        expect(camera(rendered).scale).toBeGreaterThan(selected.scale);
+
+        // grab mode opens the space over the content, as it does for a scroll
+        clock.advance(301);
+        await act(async () => {
+            rendered.api.store.dispatch(actions.ui.setUIGrabMode(true));
+        });
+        const grabbed = camera(rendered).scale;
+        await pinch(one);
+        expect(localWheel).toHaveBeenCalledTimes(1);
+        expect(camera(rendered).scale).toBeGreaterThan(grabbed);
+        await rendered.unmount();
+        clock.restore();
+    });
+
+    it('contains a pinch that marked content left alone', async () => {
+        const clock = installFrameClock();
+        const rendered = await render();
+        const [one] = targets(rendered.container);
+        one.setAttribute('data-plurid-pinch', '');
+        await press(one);
+        const selected = camera(rendered);
+        const event = await wheel(one, { deltaY: -5, ctrlKey: true });
+        // neither the space nor the browser zooms
+        expect(event.defaultPrevented).toBe(true);
+        expect(camera(rendered)).toEqual(selected);
+        await rendered.unmount();
+        clock.restore();
+    });
+
     it('restores legacy plane routing when toggled off and clears focus when its plane hides', async () => {
         const clock = installFrameClock();
         const rendered = await render();

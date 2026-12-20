@@ -7,7 +7,7 @@ import StateContext from '~services/state/context';
 import { AppState } from '~services/state/store';
 import actions from '~services/state/actions';
 import selectors from '~services/state/selectors';
-import { planeElementOf, overlayOf, isScrollableAlong } from '~services/logic/input/guard';
+import { planeElementOf, overlayOf, isScrollableAlong, takesPinch } from '~services/logic/input/guard';
 import { createWheelHistory, normalizeWheel, wheelToDelta } from '~services/logic/input/wheel';
 import { createPlaneWheelOwnership } from '~services/logic/input/wheelOwnership';
 // #endregion imports
@@ -170,15 +170,19 @@ export const useClickToScroll = (options: ClickToScrollOptions) => {
                 return;
             }
             const grab = state.ui.grabMode || state.ui.grabHold;
+            const planeElement = planeElementOf(event.target);
+            // Content that zooms itself keeps the pinch; whether its plane has the wheel is decided
+            // below, as for a scroll.
+            const spacePinch = pinch && !takesPinch(event.target, planeElement);
             const navigation =
-                pinch ||
+                spacePinch ||
                 event.shiftKey ||
                 event.altKey ||
                 grab ||
                 space.firstPerson ||
                 space.transformMode !== 'ALL'
                     ? [
-                          pinch,
+                          spacePinch,
                           event.shiftKey,
                           event.altKey,
                           grab,
@@ -186,7 +190,7 @@ export const useClickToScroll = (options: ClickToScrollOptions) => {
                           space.transformMode,
                       ].join('|')
                     : '';
-            const planeID = planeElementOf(event.target)?.getAttribute('data-plurid-plane') || '';
+            const planeID = planeElement?.getAttribute('data-plurid-plane') || '';
             const owner = ownership.resolve({
                 planeID,
                 selectedPlaneID: selectors.space.getDockedPlaneID(state) || state.ui.scrollPlaneID,

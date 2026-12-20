@@ -99,7 +99,7 @@ test.describe('rendering, overlays, accessibility', () => {
         // zooms nor pans (no scroll chaining into the camera)
         await list.evaluate((node) => { node.scrollTop = node.scrollHeight; });
         await page.mouse.wheel(0, 300);
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         // the camera must not move: a frame budget it could have moved in
         await afterFrames(page, 12);
         const after = await camera(page);
@@ -129,7 +129,7 @@ test.describe('rendering, overlays, accessibility', () => {
         const again = (await page.locator('[data-plurid-plane$="/geometry@0"]').getByText('PLURID · SPATIAL UNIT').boundingBox())!;
         const rest = await camera(page);
         await page.mouse.move(again.x + again.width / 2, again.y + again.height / 2);
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         await page.mouse.wheel(0, -300);
         await afterFrames(page, 12);
         expect((await camera(page)).scale).toBeCloseTo(rest.scale, 3);

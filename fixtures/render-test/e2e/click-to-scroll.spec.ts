@@ -19,7 +19,7 @@ test.describe('click-to-scroll wheel ownership', () => {
         await openHarness(page, query);
         const before = await camera(page);
         await hoverScroller(page);
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         await expect.poll(async () => (await camera(page)).offset.y).not.toBeCloseTo(before.offset.y, 3);
         expect(await scrollTop(page)).toBe(0);
         await expect(geometry(page)).not.toHaveAttribute('data-plurid-scroll-selected');
@@ -55,10 +55,10 @@ test.describe('click-to-scroll wheel ownership', () => {
         await scroller(page).click();
         const empty = await background(page);
         await page.mouse.move(empty.x, empty.y);
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         const beforeCrossing = await camera(page);
         await hoverScroller(page);
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         await expect.poll(async () => (await camera(page)).offset.y).not.toBeCloseTo(beforeCrossing.offset.y, 3);
         expect(await scrollTop(page)).toBe(0);
     });
@@ -72,11 +72,11 @@ test.describe('click-to-scroll wheel ownership', () => {
         // so the wheel over the background began a stream of its own, the camera's (2026-10-22).
         const empty = await background(page);
         const box = (await scroller(page).boundingBox())!;
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         await page.mouse.move(empty.x, empty.y);
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         await afterFrames(page, 4);
         await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
         expect(await camera(page)).toEqual(before);
@@ -126,12 +126,12 @@ test.describe('click-to-scroll wheel ownership', () => {
             }, { passive: false });
         });
         await hoverScroller(page);
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         await afterFrames(page, 4);
         await expect(scroller(page)).toHaveAttribute('data-wheel-calls', '0');
         await scroller(page).click();
         const selected = await camera(page);
-        await page.mouse.wheel(0, 12.5);
+        await page.mouse.wheel(0, 12);
         await expect(scroller(page)).toHaveAttribute('data-wheel-calls', '1');
         await afterFrames(page, 4);
         expect(await camera(page)).toEqual(selected);

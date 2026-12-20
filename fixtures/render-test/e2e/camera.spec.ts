@@ -86,9 +86,11 @@ test.describe('camera core', () => {
             requestAnimationFrame(tick);
         }, { x: before.offset.x, y: before.offset.y });
 
-        // eight trackpad-sized ticks (12.5 px each): released over a few frames, landing on 100 px
-        for (let i = 0; i < 8; i++) {
-            await page.mouse.wheel(0, 12.5);
+        // ten trackpad-sized ticks (10 px each): released over a few frames, landing on 100 px.
+        // Whole pixels, as a trackpad sends: the browser's wheel carries a legacy notch, and with
+        // fractional pixels that is a macOS mouse wheel.
+        for (let i = 0; i < 10; i++) {
+            await page.mouse.wheel(0, 10);
         }
         // the smoothed wheel releases its burst over frames: let it finish gliding
         await afterFrames(page, 24);

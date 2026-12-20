@@ -5,6 +5,20 @@ alone prints a read-only plan. Publishing belongs to the maintainer and always n
 `--publish` command. That command builds and verifies automatically when this commit has no verified
 artifacts yet. The script manages output directories and never commits or pushes source.
 
+## Versions prepared 2026-12-18
+
+A mouse wheel on macOS read by its notches, and content that keeps the pinch under click-to-scroll
+([migration](./MIGRATION.md)). Four packages move; the other nine keep their versions. Prepared with
+`pnpm release --prepare`, the changed packages only. The browser, perf and visual suites have not
+run on this preparation: three browser specs changed their trackpad ticks to whole pixels.
+
+| Package (`@plurid/`) | Previous | Next |
+| --- | --- | --- |
+| plurid-react | 0.0.0-44 | 0.0.0-45 |
+| plurid-react-server | 0.0.0-23 | 0.0.0-24 |
+| plurid-kit | 0.0.0-10 | 0.0.0-11 |
+| generate-plurid-app | 0.0.0-20 | 0.0.0-21 |
+
 ## Versions prepared 2026-10-31
 
 Pinned planes, stacked planes, occluded planes fading, configurable title-bar selection, native

@@ -206,6 +206,28 @@ export const shouldSelectPlane = (
 };
 
 
+/** On content that zooms itself, such as a map or a 3D model (`gestures.wheel: 'click-to-scroll'`). */
+export const PLURID_ATTRIBUTE_PINCH = 'data-plurid-pinch';
+
+/**
+ * The target sits in content that zooms itself (2026-12-18). Under click-to-scroll a trackpad pinch
+ * over such content is the content's while its plane has the wheel: a pinch over a 3D model zoomed
+ * the space around it, and nothing the fingers did reached the model. Anywhere else, and on a plane
+ * without the wheel, the pinch still zooms the space.
+ */
+export const takesPinch = (
+    target: EventTarget | null | undefined,
+    plane: Element | null | undefined,
+): boolean => {
+    const element = asElement(target);
+    if (!element || !plane) {
+        return false;
+    }
+    const content = element.closest(`[${PLURID_ATTRIBUTE_PINCH}]`);
+    return !!content && plane.contains(content);
+};
+
+
 /** The plane element containing the target, if any. */
 export const planeElementOf = (
     target: EventTarget | null | undefined,

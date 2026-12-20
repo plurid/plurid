@@ -1,3 +1,26 @@
+# Migrating to the release prepared 2026-12-18
+
+`@plurid/plurid-react` `0.0.0-45`, with `plurid-react-server` `0.0.0-24`, `plurid-kit` `0.0.0-11`
+and `generate-plurid-app` `0.0.0-21` following it; the other nine packages keep their versions.
+
+**New.**
+
+- **Content that zooms itself keeps the pinch** under `gestures.wheel: 'click-to-scroll'`
+  ([control surface](./CONTROL_SURFACE.md#click-to-scroll-a-plane)). Mark the element
+  `data-plurid-pinch`: a trackpad pinch over it goes to the content while its plane has the wheel.
+  Unmarked content, planes without the wheel and the other wheel policies are as before: the pinch
+  zooms the space.
+
+**Changed.**
+
+- **A mouse wheel on macOS zooms a step a notch.** Chromium reports such a wheel in fractional
+  pixels, 4 px for a slow notch, with one legacy notch in `wheelDeltaY`. The engine read those
+  pixels as a trackpad's and panned the space. `normalizeWheel` now accepts the legacy fields
+  (`WheelInput`) and gives such an event `source: 'mouse'` and 100 px a notch. Trackpads, pinches
+  and whole-pixel deltas read as before.
+- **Tests that drive the browser's wheel** (`page.mouse.wheel` in Playwright) send a legacy notch
+  with every event. Send whole pixels for a trackpad tick: `wheel(0, 12)`, not `wheel(0, 12.5)`.
+
 # Migrating to the release prepared 2026-10-31
 
 `@plurid/plurid-data` `0.0.0-30`, `plurid-pubsub` `0.0.0-16`, `plurid-engine` `0.0.0-27`,

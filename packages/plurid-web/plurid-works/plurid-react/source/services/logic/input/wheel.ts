@@ -27,6 +27,43 @@ export interface NormalizedWheel {
 /** One mouse notch in pixel units (Chrome, Edge, Safari report 100; Firefox reports lines). */
 export const WHEEL_NOTCH_PX = 100;
 const LINE_HEIGHT_PX = 16;
+/** One mouse notch in the legacy `wheelDelta` fields, whatever its pixels. */
+const WHEEL_NOTCH_LEGACY = 120;
+
+/** A wheel event as the engine reads it: the standard deltas, and the legacy ones where the browser has them. */
+export type WheelInput =
+    & Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode' | 'ctrlKey'>
+    & {
+        wheelDeltaX?: number;
+        wheelDeltaY?: number;
+    };
+
+/**
+ * The whole notches of a mouse wheel whose pixels alone read as a trackpad, or 0. Chromium on macOS
+ * reports a wheel's pixels as the system's accelerated line count times 40: 4.0002 px for a slow
+ * notch, 12, 20 or 90 px for faster ones, fractional, each with one legacy notch of 120 (a slow
+ * wheel panned the space 4 px a notch, 2026-12-18). A trackpad's legacy delta is -3 times its
+ * pixels, so it never passes. A pinch does not either: the browser delivers one as Ctrl + wheel
+ * with a legacy notch per event, whatever the fingers did. Whole-pixel deltas keep the magnitude
+ * rule, which is also what a test driving the browser's wheel sends.
+ */
+const fractionalNotches = (
+    event: WheelInput,
+): number => {
+    const legacy = event.wheelDeltaY;
+    if (
+        typeof legacy !== 'number'
+        || event.deltaMode !== 0
+        || event.ctrlKey
+        || event.deltaX !== 0
+        || Number.isInteger(event.deltaY)
+        || Math.abs(legacy + 3 * event.deltaY) <= 1.01
+    ) {
+        return 0;
+    }
+    const notches = Math.abs(legacy) / WHEEL_NOTCH_LEGACY;
+    return Number.isInteger(notches) ? notches : 0;
+};
 
 
 /** What the recent wheel events looked like: a stream keeps its device for `WHEEL_STREAM_MS`. */
@@ -56,10 +93,11 @@ export const createWheelHistory = (
  * A fast flick's deltas reach 40–200 px, so magnitude alone misreads them as notches — and a
  * notch zooms while a trackpad pans (a pan read as a zoom, 2026-09-05). With a `history` the device
  * of the stream wins: an event within `WHEEL_STREAM_MS` of a trackpad event is trackpad whatever
- * its size, and only a notch outside any trackpad stream is a mouse.
+ * its size, and only a notch outside any trackpad stream is a mouse. A mouse wheel that reports
+ * fractional pixels with whole legacy notches (macOS) is read by those notches, 100 px each.
  */
 export const normalizeWheel = (
-    event: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode' | 'ctrlKey'>,
+    event: WheelInput,
     viewHeight: number,
     history?: WheelHistory,
 ): NormalizedWheel => {
@@ -70,7 +108,11 @@ export const normalizeWheel = (
         scale = Math.max(viewHeight, 1);
     }
     const dx = event.deltaX * scale;
-    const dy = event.deltaY * scale;
+    // a mouse wheel that reports fractional pixels counts by its notches: one notch, one zoom step
+    const notches = fractionalNotches(event);
+    const dy = notches
+        ? Math.sign(event.deltaY) * notches * WHEEL_NOTCH_PX
+        : event.deltaY * scale;
     const magnitude = Math.abs(dy);
     const now = history
         ? (history.now ? history.now() : (typeof performance !== 'undefined' ? performance.now() : Date.now()))
@@ -79,7 +121,8 @@ export const normalizeWheel = (
     const inMouseStream = !!history && now - history.lastMouseAt < WHEEL_STREAM_MS;
 
     let source: WheelSource;
-    if (event.deltaMode !== 0) {
+    if (event.deltaMode !== 0 || notches) {
+        // lines, pages and legacy notches only come from a wheel, inside a trackpad stream too
         source = 'mouse';
     } else if (
         (magnitude > 0 && (magnitude < 40 || !Number.isInteger(dy)))

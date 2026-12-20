@@ -110,6 +110,37 @@ describe('normalizeWheel with a history', () => {
         expect(at(900, -100).source).toBe('mouse');
     });
 
+    it('reads a macOS mouse wheel by its legacy notches, whatever its pixels', () => {
+        const mac = (deltaY: number, wheelDeltaY: number, ctrlKey = false) =>
+            normalizeWheel({ deltaX: 0, deltaY, deltaMode: 0, ctrlKey, wheelDeltaY }, 800);
+        // a slow notch, a faster one the other way, and two notches in one event
+        expect(mac(4.000244140625, -120)).toEqual({ dx: 0, dy: 100, pinch: false, source: 'mouse' });
+        expect(mac(-12.0009765625, 120)).toMatchObject({ dy: -100, source: 'mouse' });
+        expect(mac(89.9, -240)).toMatchObject({ dy: 200, source: 'mouse' });
+        // a trackpad sends whole pixels with a legacy delta of -3 times them, fractional under page zoom
+        expect(mac(4, -12)).toMatchObject({ dy: 4, source: 'trackpad' });
+        expect(mac(41, -123)).toMatchObject({ dy: 41, source: 'trackpad' });
+        expect(mac(40.4, -121)).toMatchObject({ dy: 40.4, source: 'trackpad' });
+        // a pinch carries one legacy notch per event, whatever the fingers did
+        expect(mac(-1.34, 120, true)).toMatchObject({ dy: -1.34, pinch: true, source: 'trackpad' });
+        // whole pixels, and a legacy delta that page zoom scaled, keep the magnitude rule
+        expect(mac(12, -120)).toMatchObject({ dy: 12, source: 'trackpad' });
+        expect(mac(4.000244140625, -133)).toMatchObject({ dy: 4.000244140625, source: 'trackpad' });
+        expect(mac(100, -120)).toMatchObject({ dy: 100, source: 'mouse' });
+    });
+
+    it('keeps a macOS mouse notch a mouse inside a trackpad stream', () => {
+        let time = 0;
+        const history = createWheelHistory(() => time);
+        const at = (t: number, deltaY: number, wheelDeltaY: number) => {
+            time = t;
+            return normalizeWheel({ deltaX: 0, deltaY, deltaMode: 0, ctrlKey: false, wheelDeltaY }, 800, history).source;
+        };
+        expect(at(0, 6, -18)).toBe('trackpad');
+        expect(at(30, 4.000244140625, -120)).toBe('mouse');
+        expect(at(60, 20.001220703125, -120)).toBe('mouse');
+    });
+
     it('without a history the magnitude rule holds', () => {
         expect(normalizeWheel({ deltaX: 0, deltaY: 100, deltaMode: 0, ctrlKey: false }, 800).source).toBe('mouse');
         expect(normalizeWheel({ deltaX: 0, deltaY: 87, deltaMode: 0, ctrlKey: false }, 800).source).toBe('trackpad');
@@ -169,6 +200,13 @@ describe('wheelToDelta', () => {
         expect(resolution.kind).toBe('camera');
         expect((resolution as any).delta.zoom.anchor).toEqual({ x: 10, y: 20 });
         expect((resolution as any).delta.zoom.factor).toBeCloseTo(1 / 1.1, 9);
+    });
+
+    it('a slow macOS mouse notch zooms one step, as a 100 px notch does', () => {
+        const notch = normalizeWheel({ deltaX: 0, deltaY: -4.000244140625, deltaMode: 0, ctrlKey: false, wheelDeltaY: 120 }, 800);
+        const zoomed = wheelToDelta(notch, base);
+        expect(zoomed.kind).toBe('camera');
+        expect((zoomed as any).delta.zoom.factor).toBeCloseTo(1.1, 12);
     });
 
     it('scroll-first hands a scrollable plane its wheel, a pinch still zooms', () => {
