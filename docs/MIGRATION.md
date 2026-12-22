@@ -18,6 +18,11 @@ and `generate-plurid-app` `0.0.0-21` following it; the other nine packages keep 
   pixels as a trackpad's and panned the space. `normalizeWheel` now accepts the legacy fields
   (`WheelInput`) and gives such an event `source: 'mouse'` and 100 px a notch. Trackpads, pinches
   and whole-pixel deltas read as before.
+- **The space's selectors remember less, and cost less a frame.** `pluridSelectors.space` answers are
+  kept for the last four engines of a page, and a plane's own for its last. Reselect's default kept a
+  `WeakMap` node per selector, plane and camera frame. In Viewer, with 24 planes, this halved the
+  garbage a moving camera makes and took the selectors out of the frame's hot functions. Their results
+  and their stability are as before; `selector.argsMemoize` is no longer reselect's.
 - **Tests that drive the browser's wheel** (`page.mouse.wheel` in Playwright) send a legacy notch
   with every event. Send whole pixels for a trackpad tick: `wheel(0, 12)`, not `wheel(0, 12.5)`.
 
